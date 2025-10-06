@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Student Notice Board</title>
+  <link rel="stylesheet" href="../public/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1>Student Notice Board</h1>
+      <div class="nav-right">
+        <span id="userName"></span>
+        <button onclick="logout()" class="btn-logout">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+<aside class="sidebar">
+  <button class="sidebar-btn active" onclick="showSection('view')">View Notices</button>
+  <button class="sidebar-btn" id="postBtn" onclick="showSection('post')">Post Notice</button>
+  <button class="sidebar-btn" id="adminBtn" onclick="goToAdmin()" style="display: none;">Admin Panel</button>
+</aside>
+
+
+    <main class="main-content">
+      <!-- View Notices Section -->
+      <section id="viewSection">
+        <h2>All Notices</h2>
+        <div class="filter-container">
+         <input type="text" id="searchInput" placeholder="Search notices by title or content..." onkeyup="searchNotices()">
+        <select id="categoryFilter" onchange="filterNotices()">
+         <option value="all">All Categories</option>
+         <option value="exams">Exams</option>
+         <option value="timetable">Timetable</option>
+         <option value="events">Events</option>
+         <option value="general">General</option>
+     </select>
+        </div>
+        <div id="noticesContainer" class="notices-grid"></div>
+      </section>
+
+<!-- Post Notice Section -->
+<section id="postSection" style="display: none;">
+  <h2>Post New Notice</h2>
+  <form id="noticeForm">
+    <div class="form-group">
+      <label for="noticeTitle">Title</label>
+      <input type="text" id="noticeTitle" required>
+    </div>
+    <div class="form-group">
+      <label for="noticeContent">Content</label>
+      <textarea id="noticeContent" rows="6" required></textarea>
+    </div>
+    <div class="form-group">
+      <label for="noticeCategory">Category</label>
+      <select id="noticeCategory" required>
+        <option value="general">General</option>
+        <option value="exams">Exams</option>
+        <option value="timetable">Timetable</option>
+        <option value="events">Events</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="noticeDuration">Duration (Days)</label>
+      <select id="noticeDuration" required>
+        <option value="1">1 Day</option>
+        <option value="3">3 Days</option>
+        <option value="7" selected>7 Days (1 Week)</option>
+        <option value="14">14 Days (2 Weeks)</option>
+        <option value="30">30 Days (1 Month)</option>
+        <option value="60">60 Days (2 Months)</option>
+        <option value="90">90 Days (3 Months)</option>
+      </select>
+    </div>
+    <button type="submit" class="btn">Post Notice</button>
+    <div id="noticeMessage" class="message"></div>
+  </form>
+</section>
+
+    </main>
+  </div>
+
+  <script src="../public/js/dashboard.js"></script>
+</body>
+</html>

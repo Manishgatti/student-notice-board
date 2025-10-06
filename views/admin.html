@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Student Notice Board</title>
+  <link rel="stylesheet" href="../public/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1>Admin Dashboard</h1>
+      <div class="nav-right">
+        <button onclick="goToDashboard()" class="btn-back">Back to Dashboard</button>
+        <button onclick="logout()" class="btn-logout">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="admin-container">
+    <!-- Statistics Section -->
+    <section class="stats-section">
+      <h2>System Statistics</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3 id="totalUsers">0</h3>
+          <p>Total Users</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="totalNotices">0</h3>
+          <p>Total Notices</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="activeNotices">0</h3>
+          <p>Active Notices</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="expiredNotices">0</h3>
+          <p>Expired Notices</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- User Management Section -->
+    <section class="management-section">
+      <h2>User Management</h2>
+      <div id="usersTable"></div>
+    </section>
+  </div>
+
+  <script src="../public/js/admin.js"></script>
+</body>
+</html>
