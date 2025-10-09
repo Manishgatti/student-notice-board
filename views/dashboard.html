@@ -3,86 +3,1084 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard - Student Notice Board</title>
-  <link rel="stylesheet" href="../public/css/style.css">
+  <title>Dashboard - MRCET Notice Board</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary-color: #667eea;
+      --secondary-color: #764ba2;
+      --bg-color: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --card-bg: white;
+      --text-color: #333;
+      --text-secondary: #666;
+      --border-color: #ddd;
+      --urgent-color: #dc3545;
+      --high-color: #ff9800;
+      --normal-color: #28a745;
+    }
+
+    body.dark-mode {
+      --primary-color: #e94560;
+      --secondary-color: #0f3460;
+      --bg-color: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      --card-bg: #0f3460;
+      --text-color: #fff;
+      --text-secondary: #aaa;
+      --border-color: #e94560;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg-color);
+      min-height: 100vh;
+      transition: all 0.3s;
+    }
+
+    .navbar {
+      background: var(--card-bg);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 15px 30px;
+    }
+
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .nav-container h1 {
+      color: var(--primary-color);
+      font-size: 24px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-right span {
+      color: var(--text-color);
+      font-weight: 500;
+    }
+
+    .theme-toggle {
+      padding: 8px 16px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.3s;
+    }
+
+    .theme-toggle:hover {
+      opacity: 0.8;
+    }
+
+    .btn-logout {
+      padding: 8px 20px;
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.3s;
+    }
+
+    .btn-logout:hover {
+      background: #c82333;
+    }
+
+    .notification-bell {
+      position: relative;
+      cursor: pointer;
+      font-size: 24px;
+      padding: 8px;
+    }
+
+    .notification-badge {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: #dc3545;
+      color: white;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    .dashboard-container {
+      display: flex;
+      max-width: 1400px;
+      margin: 30px auto;
+      gap: 30px;
+      padding: 0 30px;
+    }
+
+    .sidebar {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 20px;
+      width: 250px;
+      height: fit-content;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .sidebar-btn {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: none;
+      background: #f8f9fa;
+      color: var(--text-color);
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 500;
+      transition: all 0.3s;
+      text-align: left;
+    }
+
+    body.dark-mode .sidebar-btn {
+      background: #16213e;
+    }
+
+    .sidebar-btn:hover {
+      background: #e9ecef;
+    }
+
+    .sidebar-btn.active {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .main-content {
+      flex: 1;
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .main-content h2 {
+      color: var(--text-color);
+      margin-bottom: 20px;
+    }
+
+    .filter-container {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .filter-container input[type="text"],
+    .filter-container select {
+      padding: 10px 15px;
+      border: 2px solid var(--border-color);
+      border-radius: 5px;
+      font-size: 14px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      transition: border-color 0.3s;
+    }
+
+    .filter-container input[type="text"] {
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .filter-container select {
+      min-width: 180px;
+    }
+
+    .filter-container input[type="text"]:focus,
+    .filter-container select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+
+    .export-btn {
+      padding: 10px 20px;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.3s;
+    }
+
+    .export-btn:hover {
+      background: #218838;
+    }
+
+    .notices-grid {
+      display: grid;
+      gap: 20px;
+    }
+
+    .notice-card {
+      background: #f8f9fa;
+      border-left: 4px solid var(--primary-color);
+      padding: 20px;
+      border-radius: 5px;
+      transition: transform 0.3s, box-shadow 0.3s;
+      position: relative;
+    }
+
+    body.dark-mode .notice-card {
+      background: #16213e;
+    }
+
+    .notice-card.urgent {
+      border-left-color: var(--urgent-color);
+      background: #ffe6e6;
+    }
+
+    body.dark-mode .notice-card.urgent {
+      background: #3d1a1a;
+    }
+
+    .notice-card.high {
+      border-left-color: var(--high-color);
+      background: #fff4e6;
+    }
+
+    body.dark-mode .notice-card.high {
+      background: #3d2a1a;
+    }
+
+    .notice-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .notice-card h3 {
+      color: var(--text-color);
+      margin-bottom: 10px;
+    }
+
+    .notice-card p {
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+
+    .notice-badges {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .notice-category,
+    .notice-priority {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .notice-category {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .notice-priority.urgent {
+      background: var(--urgent-color);
+      color: white;
+    }
+
+    .notice-priority.high {
+      background: var(--high-color);
+      color: white;
+    }
+
+    .notice-priority.normal {
+      background: var(--normal-color);
+      color: white;
+    }
+
+    .notice-link {
+      display: inline-block;
+      color: var(--primary-color);
+      text-decoration: none;
+      font-size: 13px;
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    .notice-link:hover {
+      text-decoration: underline;
+    }
+
+    .notice-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 15px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .notice-views {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .notice-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-edit,
+    .btn-delete {
+      padding: 6px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.3s;
+    }
+
+    .btn-edit {
+      background: #ffc107;
+      color: #000;
+    }
+
+    .btn-edit:hover {
+      background: #e0a800;
+    }
+
+    .btn-delete {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-delete:hover {
+      background: #c82333;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text-color);
+      font-weight: 500;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid var(--border-color);
+      border-radius: 5px;
+      font-size: 14px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      transition: border-color 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.3s;
+    }
+
+    .btn:hover {
+      opacity: 0.8;
+    }
+
+    .message {
+      margin-top: 15px;
+      padding: 10px;
+      border-radius: 5px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+      background-color: var(--card-bg);
+      margin: 5% auto;
+      padding: 30px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-header h2 {
+      color: var(--text-color);
+    }
+
+    .close {
+      color: var(--text-secondary);
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .close:hover {
+      color: var(--text-color);
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-container {
+        flex-direction: column;
+      }
+      
+      .sidebar {
+        width: 100%;
+      }
+      
+      .nav-container {
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
   <nav class="navbar">
     <div class="nav-container">
-      <h1>Student Notice Board</h1>
+      <h1>MRCET Notice Board</h1>
       <div class="nav-right">
+        <div class="notification-bell" onclick="showNotifications()">
+          🔔
+          <span class="notification-badge" id="notificationCount" style="display: none;">0</span>
+        </div>
         <span id="userName"></span>
+        <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
         <button onclick="logout()" class="btn-logout">Logout</button>
       </div>
     </div>
   </nav>
 
   <div class="dashboard-container">
-<aside class="sidebar">
-  <button class="sidebar-btn active" onclick="showSection('view')">View Notices</button>
-  <button class="sidebar-btn" id="postBtn" onclick="showSection('post')">Post Notice</button>
-  <button class="sidebar-btn" id="adminBtn" onclick="goToAdmin()" style="display: none;">Admin Panel</button>
-</aside>
-
+    <aside class="sidebar">
+      <button class="sidebar-btn active" onclick="showSection('view')">View Notices</button>
+      <button class="sidebar-btn" id="postBtn" onclick="showSection('post')">Post Notice</button>
+      <button class="sidebar-btn" id="adminBtn" onclick="goToAdmin()" style="display: none;">Admin Panel</button>
+    </aside>
 
     <main class="main-content">
       <!-- View Notices Section -->
       <section id="viewSection">
         <h2>All Notices</h2>
         <div class="filter-container">
-         <input type="text" id="searchInput" placeholder="Search notices by title or content..." onkeyup="searchNotices()">
-        <select id="categoryFilter" onchange="filterNotices()">
-         <option value="all">All Categories</option>
-         <option value="exams">Exams</option>
-         <option value="timetable">Timetable</option>
-         <option value="events">Events</option>
-         <option value="general">General</option>
-     </select>
+          <input type="text" id="searchInput" placeholder="Search notices by title or content..." onkeyup="searchNotices()">
+          <select id="categoryFilter" onchange="filterNotices()">
+            <option value="all">All Categories</option>
+            <option value="exams">Exams</option>
+            <option value="timetable">Timetable</option>
+            <option value="events">Events</option>
+            <option value="general">General</option>
+          </select>
+          <select id="priorityFilter" onchange="filterNotices()">
+            <option value="all">All Priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="normal">Normal</option>
+          </select>
+          <select id="sortBy" onchange="sortNotices()">
+            <option value="date">Sort by Date</option>
+            <option value="priority">Sort by Priority</option>
+            <option value="views">Sort by Views</option>
+          </select>
+          <button class="export-btn" onclick="exportToPDF()">📄 Export to PDF</button>
         </div>
         <div id="noticesContainer" class="notices-grid"></div>
       </section>
 
-<!-- Post Notice Section -->
-<section id="postSection" style="display: none;">
-  <h2>Post New Notice</h2>
-  <form id="noticeForm">
-    <div class="form-group">
-      <label for="noticeTitle">Title</label>
-      <input type="text" id="noticeTitle" required>
-    </div>
-    <div class="form-group">
-      <label for="noticeContent">Content</label>
-      <textarea id="noticeContent" rows="6" required></textarea>
-    </div>
-    <div class="form-group">
-      <label for="noticeCategory">Category</label>
-      <select id="noticeCategory" required>
-        <option value="general">General</option>
-        <option value="exams">Exams</option>
-        <option value="timetable">Timetable</option>
-        <option value="events">Events</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label for="noticeDuration">Duration (Days)</label>
-      <select id="noticeDuration" required>
-        <option value="1">1 Day</option>
-        <option value="3">3 Days</option>
-        <option value="7" selected>7 Days (1 Week)</option>
-        <option value="14">14 Days (2 Weeks)</option>
-        <option value="30">30 Days (1 Month)</option>
-        <option value="60">60 Days (2 Months)</option>
-        <option value="90">90 Days (3 Months)</option>
-      </select>
-    </div>
-    <button type="submit" class="btn">Post Notice</button>
-    <div id="noticeMessage" class="message"></div>
-  </form>
-</section>
-
+      <!-- Post Notice Section -->
+      <section id="postSection" style="display: none;">
+        <h2 id="postSectionTitle">Post New Notice</h2>
+        <form id="noticeForm">
+          <input type="hidden" id="editNoticeId" value="">
+          <div class="form-group">
+            <label for="noticeTitle">Title *</label>
+            <input type="text" id="noticeTitle" required>
+          </div>
+          <div class="form-group">
+            <label for="noticeContent">Content *</label>
+            <textarea id="noticeContent" rows="6" required></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="noticeCategory">Category *</label>
+              <select id="noticeCategory" required>
+                <option value="general">General</option>
+                <option value="exams">Exams</option>
+                <option value="timetable">Timetable</option>
+                <option value="events">Events</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="noticePriority">Priority *</label>
+              <select id="noticePriority" required>
+                <option value="normal">Normal</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent ⚠️</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="noticeDuration">Duration (Days) *</label>
+              <select id="noticeDuration" required>
+                <option value="1">1 Day</option>
+                <option value="3">3 Days</option>
+                <option value="7" selected>7 Days (1 Week)</option>
+                <option value="14">14 Days (2 Weeks)</option>
+                <option value="30">30 Days (1 Month)</option>
+                <option value="60">60 Days (2 Months)</option>
+                <option value="90">90 Days (3 Months)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="scheduledDate">Schedule for Later (Optional)</label>
+              <input type="datetime-local" id="scheduledDate">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="noticeLink">Link (Optional)</label>
+            <input type="url" id="noticeLink" placeholder="https://example.com">
+          </div>
+          <button type="submit" class="btn" id="submitBtn">Post Notice</button>
+          <button type="button" class="btn" onclick="cancelEdit()" id="cancelBtn" style="display: none; background: #6c757d; margin-top: 10px;">Cancel Edit</button>
+          <div id="noticeMessage" class="message"></div>
+        </form>
+      </section>
     </main>
   </div>
 
-  <script src="../public/js/dashboard.js"></script>
+  <!-- Edit Modal -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Notice</h2>
+        <span class="close" onclick="closeEditModal()">&times;</span>
+      </div>
+      <form id="editForm">
+        <!-- Same form fields as post form -->
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let currentUserRole = '';
+    let currentUserId = '';
+    let allNotices = [];
+    let urgentNotifications = 0;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const token = localStorage.getItem('token');
+      
+      if (!token) {
+        window.location.href = 'http://localhost:5000/login.html';
+        return;
+      }
+      
+      loadTheme();
+      checkUserRole();
+      loadNotices();
+      requestNotificationPermission();
+    });
+
+    function loadTheme() {
+      const theme = localStorage.getItem('theme') || 'light';
+      if (theme === 'dark') {
+        document.body.classList.add('dark-mode');
+      }
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('dark-mode');
+      const theme = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+      localStorage.setItem('theme', theme);
+      
+      // Update theme on server
+      const token = localStorage.getItem('token');
+      fetch('http://localhost:5000/api/auth/theme', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-auth-token': token
+        },
+        body: JSON.stringify({ theme })
+      });
+    }
+
+    function requestNotificationPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+
+    function showBrowserNotification(title, body) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, {
+          body: body,
+          icon: '🔔'
+        });
+      }
+    }
+
+    function checkUserRole() {
+      const token = localStorage.getItem('token');
+      
+      if (token) {
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          currentUserRole = payload.user.role;
+          currentUserId = payload.user.id;
+          
+          document.getElementById('userName').textContent = `Welcome! (${currentUserRole})`;
+          
+          if (payload.user.role === 'student') {
+            document.getElementById('postBtn').style.display = 'none';
+          }
+          
+          if (payload.user.role === 'admin') {
+            document.getElementById('adminBtn').style.display = 'block';
+          }
+        } catch (error) {
+          console.error('Token error:', error);
+          localStorage.removeItem('token');
+          window.location.href = 'http://localhost:5000/login.html';
+        }
+      }
+    }
+
+    async function loadNotices() {
+      try {
+        const response = await fetch('http://localhost:5000/api/notices');
+        
+        if (!response.ok) throw new Error('Failed to load notices');
+        
+        const data = await response.json();
+        allNotices = data.notices || data;
+        
+        // Count urgent notifications
+        urgentNotifications = allNotices.filter(n => n.priority === 'urgent').length;
+        updateNotificationBadge();
+        
+        // Show notification for urgent notices
+        allNotices.forEach(notice => {
+          if (notice.priority === 'urgent') {
+            showBrowserNotification('Urgent Notice!', notice.title);
+          }
+        });
+        
+        displayNotices(allNotices);
+      } catch (error) {
+        console.error('Error loading notices:', error);
+        document.getElementById('noticesContainer').innerHTML = 
+          '<p style="color: red;">Error loading notices. Server might not be running.</p>';
+      }
+    }
+
+    function updateNotificationBadge() {
+      const badge = document.getElementById('notificationCount');
+      if (urgentNotifications > 0) {
+        badge.textContent = urgentNotifications;
+        badge.style.display = 'flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    function showNotifications() {
+      const urgentNotices = allNotices.filter(n => n.priority === 'urgent');
+      if (urgentNotices.length === 0) {
+        alert('No urgent notifications');
+      } else {
+        const msg = urgentNotices.map(n => `• ${n.title}`).join('\n');
+        alert(`Urgent Notices:\n\n${msg}`);
+      }
+    }
+
+    function displayNotices(notices) {
+      const container = document.getElementById('noticesContainer');
+      
+      if (notices.length === 0) {
+        container.innerHTML = '<p>No notices available. Faculty can post notices.</p>';
+        return;
+      }
+      
+      container.innerHTML = notices.map(notice => {
+        const isOwner = notice.postedBy._id === currentUserId;
+        const canEdit = isOwner || currentUserRole === 'admin';
+        const canDelete = isOwner || currentUserRole === 'admin';
+        const expiryDate = new Date(notice.expiryDate);
+        const daysLeft = Math.ceil((expiryDate - new Date()) / (1000 * 60 * 60 * 24));
+        
+        // Track view
+        trackView(notice._id);
+        
+        return `
+          <div class="notice-card ${notice.priority}">
+            <h3>${notice.title}</h3>
+            <p>${notice.content}</p>
+            <div class="notice-badges">
+              <span class="notice-category">${notice.category}</span>
+              <span class="notice-priority ${notice.priority}">${notice.priority.toUpperCase()}</span>
+            </div>
+            ${notice.link ? `<a href="${notice.link}" target="_blank" class="notice-link">🔗 View Link</a>` : ''}
+            <div class="notice-meta">
+              <div>
+                <div>Posted by: ${notice.postedBy.name}</div>
+                <div>${new Date(notice.datePosted).toLocaleDateString()}</div>
+              </div>
+              <div class="notice-views">
+                👁️ ${notice.views || 0} views
+              </div>
+            </div>
+            <div class="notice-meta">
+              <span style="color: ${daysLeft < 3 ? 'red' : '#999'}">
+                Expires in: ${daysLeft} day${daysLeft !== 1 ? 's' : ''}
+              </span>
+              <div class="notice-actions">
+                ${canEdit ? `<button class="btn-edit" onclick="editNotice('${notice._id}')">Edit</button>` : ''}
+                ${canDelete ? `<button class="btn-delete" onclick="deleteNotice('${notice._id}')">Delete</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function trackView(noticeId) {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      
+      try {
+        await fetch(`http://localhost:5000/api/notices/${noticeId}/view`, {
+          method: 'POST',
+          headers: { 'x-auth-token': token }
+        });
+      } catch (error) {
+        // Silently fail
+      }
+    }
+
+    async function deleteNotice(noticeId) {
+      if (!confirm('Are you sure you want to delete this notice?')) return;
+      
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch(`http://localhost:5000/api/notices/${noticeId}`, {
+          method: 'DELETE',
+          headers: { 'x-auth-token': token }
+        });
+        
+        if (response.ok) {
+          alert('Notice deleted successfully!');
+          loadNotices();
+        } else {
+          const data = await response.json();
+          alert(data.msg || 'Failed to delete notice');
+        }
+      } catch (error) {
+        alert('Error connecting to server');
+      }
+    }
+
+    function editNotice(noticeId) {
+      const notice = allNotices.find(n => n._id === noticeId);
+      if (!notice) return;
+      
+      document.getElementById('postSectionTitle').textContent = 'Edit Notice';
+      document.getElementById('editNoticeId').value = noticeId;
+      document.getElementById('noticeTitle').value = notice.title;
+      document.getElementById('noticeContent').value = notice.content;
+      document.getElementById('noticeCategory').value = notice.category;
+      document.getElementById('noticePriority').value = notice.priority;
+      document.getElementById('noticeLink').value = notice.link || '';
+      document.getElementById('submitBtn').textContent = 'Update Notice';
+      document.getElementById('cancelBtn').style.display = 'block';
+      
+      showSection('post');
+    }
+
+    function cancelEdit() {
+      document.getElementById('postSectionTitle').textContent = 'Post New Notice';
+      document.getElementById('editNoticeId').value = '';
+      document.getElementById('noticeForm').reset();
+      document.getElementById('submitBtn').textContent = 'Post Notice';
+      document.getElementById('cancelBtn').style.display = 'none';
+    }
+
+    function searchNotices() {
+      filterNotices();
+    }
+
+    function filterNotices() {
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      const category = document.getElementById('categoryFilter').value;
+      const priority = document.getElementById('priorityFilter').value;
+      
+      let filtered = allNotices;
+      
+      if (category !== 'all') {
+        filtered = filtered.filter(n => n.category === category);
+      }
+      
+      if (priority !== 'all') {
+        filtered = filtered.filter(n => n.priority === priority);
+      }
+      
+      if (searchTerm) {
+        filtered = filtered.filter(n => 
+          n.title.toLowerCase().includes(searchTerm) || 
+          n.content.toLowerCase().includes(searchTerm)
+        );
+      }
+      
+      displayNotices(filtered);
+    }
+
+    function sortNotices() {
+      const sortBy = document.getElementById('sortBy').value;
+      let sorted = [...allNotices];
+      
+      if (sortBy === 'date') {
+        sorted.sort((a, b) => new Date(b.datePosted) - new Date(a.datePosted));
+      } else if (sortBy === 'priority') {
+        const priorityOrder = { urgent: 3, high: 2, normal: 1 };
+        sorted.sort((a, b) => priorityOrder[b.priority] - priorityOrder[a.priority]);
+      } else if (sortBy === 'views') {
+        sorted.sort((a, b) => (b.views || 0) - (a.views || 0));
+      }
+      
+      allNotices = sorted;
+      displayNotices(allNotices);
+    }
+
+    async function exportToPDF() {
+      const category = document.getElementById('categoryFilter').value;
+      
+      if (category !== 'exams' && category !== 'timetable') {
+        alert('PDF export is only available for Exams and Timetable categories. Please select one of these categories first.');
+        return;
+      }
+      
+      const filtered = allNotices.filter(n => n.category === category);
+      
+      if (filtered.length === 0) {
+        alert('No notices found for this category');
+        return;
+      }
+      
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      doc.setFontSize(18);
+      doc.text(`MRCET ${category.charAt(0).toUpperCase() + category.slice(1)} Notices`, 20, 20);
+      
+      let y = 40;
+      filtered.forEach((notice, index) => {
+        if (y > 270) {
+          doc.addPage();
+          y = 20;
+        }
+        
+        doc.setFontSize(14);
+        doc.text(`${index + 1}. ${notice.title}`, 20, y);
+        y += 10;
+        
+        doc.setFontSize(10);
+        const lines = doc.splitTextToSize(notice.content, 170);
+        doc.text(lines, 20, y);
+        y += (lines.length * 5) + 10;
+        
+        doc.text(`Posted: ${new Date(notice.datePosted).toLocaleDateString()}`, 20, y);
+        y += 5;
+        doc.text(`Priority: ${notice.priority.toUpperCase()}`, 20, y);
+        y += 15;
+      });
+      
+      doc.save(`MRCET_${category}_notices_${new Date().toLocaleDateString()}.pdf`);
+    }
+
+    document.getElementById('noticeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const editId = document.getElementById('editNoticeId').value;
+      const title = document.getElementById('noticeTitle').value.trim();
+      const content = document.getElementById('noticeContent').value.trim();
+      const category = document.getElementById('noticeCategory').value;
+      const priority = document.getElementById('noticePriority').value;
+      const durationDays = document.getElementById('noticeDuration').value;
+      const link = document.getElementById('noticeLink').value.trim();
+      const scheduledDate = document.getElementById('scheduledDate').value;
+      const token = localStorage.getItem('token');
+      const messageDiv = document.getElementById('noticeMessage');
+      
+      messageDiv.textContent = '';
+      messageDiv.className = 'message';
+      
+      if (!token) {
+        messageDiv.textContent = 'Not logged in. Please login again.';
+        messageDiv.className = 'message error';
+        setTimeout(() => window.location.href = 'http://localhost:5000/login.html', 2000);
+        return;
+      }
+      
+      const body = { 
+        title, 
+        content, 
+        category, 
+        priority,
+        durationDays,
+        link: link || null,
+        scheduledDate: scheduledDate || null
+      };
+      
+      try {
+        const url = editId 
+          ? `http://localhost:5000/api/notices/${editId}`
+          : 'http://localhost:5000/api/notices';
+        const method = editId ? 'PUT' : 'POST';
+        
+        const response = await fetch(url, {
+          method: method,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-auth-token': token
+          },
+          body: JSON.stringify(body)
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          messageDiv.textContent = editId ? 'Notice updated successfully!' : 'Notice posted successfully!';
+          messageDiv.className = 'message success';
+          document.getElementById('noticeForm').reset();
+          cancelEdit();
+          loadNotices();
+          setTimeout(() => showSection('view'), 1500);
+        } else {
+          messageDiv.textContent = data.msg || 'Failed to save notice';
+          messageDiv.className = 'message error';
+          
+          if (response.status === 401) {
+            setTimeout(() => window.location.href = 'http://localhost:5000/login.html', 2000);
+          }
+        }
+      } catch (error) {
+        messageDiv.textContent = 'Error connecting to server';
+        messageDiv.className = 'message error';
+      }
+    });
+
+    function showSection(section) {
+      const viewSection = document.getElementById('viewSection');
+      const postSection = document.getElementById('postSection');
+      const buttons = document.querySelectorAll('.sidebar-btn');
+      
+      buttons.forEach(btn => btn.classList.remove('active'));
+      
+      if (section === 'view') {
+        viewSection.style.display = 'block';
+        postSection.style.display = 'none';
+        buttons[0].classList.add('active');
+        cancelEdit();
+      } else {
+        viewSection.style.display = 'none';
+        postSection.style.display = 'block';
+        buttons[1].classList.add('active');
+      }
+    }
+
+    function goToAdmin() {
+      window.location.href = 'http://localhost:5000/admin.html';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      window.location.href = 'http://localhost:5000/login.html';
+    }
+  </script>
 </body>
 </html>

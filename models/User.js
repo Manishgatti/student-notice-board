@@ -12,7 +12,12 @@ const UserSchema = new mongoose.Schema({
     unique: true,
     lowercase: true,
     trim: true,
-    index: true  // Add index for faster lookups
+    validate: {
+      validator: function(email) {
+        return email.endsWith('@mrcet.ac.in');
+      },
+      message: 'Only @mrcet.ac.in email addresses are allowed'
+    }
   },
   password: {
     type: String,
@@ -21,8 +26,16 @@ const UserSchema = new mongoose.Schema({
   role: {
     type: String,
     enum: ['student', 'faculty', 'admin'],
-    default: 'student',
-    index: true  // Add index for role-based queries
+    default: 'student'
+  },
+  isVerified: {
+    type: Boolean,
+    default: false
+  },
+  theme: {
+    type: String,
+    enum: ['light', 'dark'],
+    default: 'light'
   },
   date: {
     type: Date,

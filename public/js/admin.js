@@ -1,3 +1,8 @@
+// Auto-detect base URL
+const BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:5000'
+  : window.location.origin;
+
 // Check if user is admin
 window.addEventListener('DOMContentLoaded', () => {
   const token = localStorage.getItem('token');
@@ -7,16 +12,22 @@ window.addEventListener('DOMContentLoaded', () => {
     return;
   }
   
-  const payload = JSON.parse(atob(token.split('.')[1]));
-  
-  if (payload.user.role !== 'admin') {
-    alert('Access denied. Admin only.');
-    window.location.href = 'dashboard.html';
-    return;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    
+    if (payload.user.role !== 'admin') {
+      alert('Access denied. Admin only.');
+      window.location.href = 'dashboard.html';
+      return;
+    }
+    
+    loadStats();
+    loadUsers();
+  } catch (error) {
+    console.error('Token error:', error);
+    localStorage.removeItem('token');
+    window.location.href = 'login.html';
   }
-  
-  loadStats();
-  loadUsers();
 });
 
 // Load system statistics
@@ -24,18 +35,20 @@ async function loadStats() {
   const token = localStorage.getItem('token');
   
   try {
-    const response = await fetch('http://localhost:5000/api/admin/stats', {
+    const response = await fetch(`${BASE_URL}/api/admin/stats`, {
       headers: {
         'x-auth-token': token
       }
     });
     
+    if (!response.ok) throw new Error('Failed to load stats');
+    
     const stats = await response.json();
     
-    document.getElementById('totalUsers').textContent = stats.totalUsers;
-    document.getElementById('totalNotices').textContent = stats.totalNotices;
-    document.getElementById('activeNotices').textContent = stats.activeNotices;
-    document.getElementById('expiredNotices').textContent = stats.expiredNotices;
+    document.getElementById('totalUsers').textContent = stats.totalUsers || 0;
+    document.getElementById('totalNotices').textContent = stats.totalNotices || 0;
+    document.getElementById('activeNotices').textContent = stats.activeNotices || 0;
+    document.getElementById('expiredNotices').textContent = stats.expiredNotices || 0;
   } catch (error) {
     console.error('Error loading stats:', error);
   }
@@ -46,11 +59,13 @@ async function loadUsers() {
   const token = localStorage.getItem('token');
   
   try {
-    const response = await fetch('http://localhost:5000/api/admin/users', {
+    const response = await fetch(`${BASE_URL}/api/admin/users`, {
       headers: {
         'x-auth-token': token
       }
     });
+    
+    if (!response.ok) throw new Error('Failed to load users');
     
     const users = await response.json();
     displayUsers(users);
@@ -62,6 +77,8 @@ async function loadUsers() {
 // Display users in table
 function displayUsers(users) {
   const container = document.getElementById('usersTable');
+  
+  if (!container) return;
   
   const html = `
     <table class="admin-table">
@@ -102,14 +119,14 @@ function displayUsers(users) {
 // Change user role
 async function changeRole(userId, newRole) {
   if (!confirm(`Are you sure you want to change this user's role to ${newRole}?`)) {
-    loadUsers(); // Reload to reset dropdown
+    loadUsers();
     return;
   }
   
   const token = localStorage.getItem('token');
   
   try {
-    const response = await fetch(`http://localhost:5000/api/admin/users/${userId}/role`, {
+    const response = await fetch(`${BASE_URL}/api/admin/users/${userId}/role`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -120,15 +137,15 @@ async function changeRole(userId, newRole) {
     
     if (response.ok) {
       alert('User role updated successfully!');
-      loadStats(); // Refresh stats
+      loadStats();
     } else {
       const data = await response.json();
       alert(data.msg || 'Failed to update role');
-      loadUsers(); // Reload to reset dropdown
+      loadUsers();
     }
   } catch (error) {
     alert('Error connecting to server');
-    loadUsers(); // Reload to reset dropdown
+    loadUsers();
   }
 }
 
@@ -141,7 +158,7 @@ async function deleteUser(userId) {
   const token = localStorage.getItem('token');
   
   try {
-    const response = await fetch(`http://localhost:5000/api/admin/users/${userId}`, {
+    const response = await fetch(`${BASE_URL}/api/admin/users/${userId}`, {
       method: 'DELETE',
       headers: {
         'x-auth-token': token

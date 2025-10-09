@@ -1,3 +1,8 @@
+// Auto-detect base URL
+const BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:5000'
+  : window.location.origin;
+
 // Check authentication on page load
 window.addEventListener('DOMContentLoaded', () => {
   const token = localStorage.getItem('token');
@@ -20,45 +25,54 @@ function checkUserRole() {
   const token = localStorage.getItem('token');
   
   if (token) {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    currentUserRole = payload.user.role;
-    currentUserId = payload.user.id;
-    
-    const userName = document.getElementById('userName');
-    userName.textContent = `Welcome! (${currentUserRole})`;
-    
-    // Hide post button for students
-    if (payload.user.role === 'student') {
-      const postBtn = document.getElementById('postBtn');
-      if (postBtn) postBtn.style.display = 'none';
-    }
-    
-    // Show admin button for admins
-    if (payload.user.role === 'admin') {
-      const adminBtn = document.getElementById('adminBtn');
-      if (adminBtn) adminBtn.style.display = 'block';
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      currentUserRole = payload.user.role;
+      currentUserId = payload.user.id;
+      
+      const userName = document.getElementById('userName');
+      if (userName) {
+        userName.textContent = `Welcome! (${currentUserRole})`;
+      }
+      
+      // Hide post button for students
+      if (payload.user.role === 'student') {
+        const postBtn = document.getElementById('postBtn');
+        if (postBtn) postBtn.style.display = 'none';
+      }
+      
+      // Show admin button for admins
+      if (payload.user.role === 'admin') {
+        const adminBtn = document.getElementById('adminBtn');
+        if (adminBtn) adminBtn.style.display = 'block';
+      }
+    } catch (error) {
+      console.error('Error parsing token:', error);
+      localStorage.removeItem('token');
+      window.location.href = 'login.html';
     }
   }
 }
 
 // Load all notices
 async function loadNotices() {
+  const container = document.getElementById('noticesContainer');
+  
   try {
-    const response = await fetch('http://localhost:5000/api/notices');
+    const response = await fetch(`${BASE_URL}/api/notices`);
     
     if (!response.ok) {
       throw new Error('Failed to load notices');
     }
     
     const data = await response.json();
-    
-    // Handle both paginated and non-paginated responses
     allNotices = data.notices || data;
     displayNotices(allNotices);
   } catch (error) {
     console.error('Error loading notices:', error);
-    const container = document.getElementById('noticesContainer');
-    container.innerHTML = '<p style="color: red;">Error loading notices. Please check if the server is running.</p>';
+    if (container) {
+      container.innerHTML = '<p style="color: red;">Error loading notices. Please ensure the server is running.</p>';
+    }
   }
 }
 
@@ -111,7 +125,7 @@ async function deleteNotice(noticeId) {
   const token = localStorage.getItem('token');
   
   try {
-    const response = await fetch(`http://localhost:5000/api/notices/${noticeId}`, {
+    const response = await fetch(`${BASE_URL}/api/notices/${noticeId}`, {
       method: 'DELETE',
       headers: {
         'x-auth-token': token
@@ -168,15 +182,21 @@ if (noticeForm) {
   noticeForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     
-    const title = document.getElementById('noticeTitle').value;
-    const content = document.getElementById('noticeContent').value;
+    const title = document.getElementById('noticeTitle').value.trim();
+    const content = document.getElementById('noticeContent').value.trim();
     const category = document.getElementById('noticeCategory').value;
     const durationDays = document.getElementById('noticeDuration').value;
     const token = localStorage.getItem('token');
     const messageDiv = document.getElementById('noticeMessage');
     
+    if (!title || !content) {
+      messageDiv.textContent = 'Please fill in all fields';
+      messageDiv.className = 'message error';
+      return;
+    }
+    
     try {
-      const response = await fetch('http://localhost:5000/api/notices', {
+      const response = await fetch(`${BASE_URL}/api/notices`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -221,11 +241,11 @@ function showSection(section) {
   if (section === 'view') {
     viewSection.style.display = 'block';
     postSection.style.display = 'none';
-    buttons[0].classList.add('active');
+    if (buttons[0]) buttons[0].classList.add('active');
   } else {
     viewSection.style.display = 'none';
     postSection.style.display = 'block';
-    buttons[1].classList.add('active');
+    if (buttons[1]) buttons[1].classList.add('active');
   }
 }
 
@@ -236,5 +256,6 @@ function goToAdmin() {
 
 function logout() {
   localStorage.removeItem('token');
-  window.location.href = 'login.html';
+  window.location.href = 'http://localhost:5000/login.html';
 }
+

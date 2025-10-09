@@ -4,7 +4,7 @@ const auth = require('../middleware/authMiddleware');
 const User = require('../models/User');
 const Notice = require('../models/Notice');
 
-// Middleware to check if user is admin
+// Check if user is admin
 const isAdmin = (req, res, next) => {
   if (req.user.role !== 'admin') {
     return res.status(403).json({ msg: 'Access denied. Admin only.' });
@@ -12,8 +12,30 @@ const isAdmin = (req, res, next) => {
   next();
 };
 
-// @route   GET /api/admin/users
-// @desc    Get all users (Admin only)
+// Get system statistics
+router.get('/stats', auth, isAdmin, async (req, res) => {
+  try {
+    const totalUsers = await User.countDocuments();
+    const totalNotices = await Notice.countDocuments();
+    const now = new Date();
+    const activeNotices = await Notice.countDocuments({ expiryDate: { $gt: now } });
+    const expiredNotices = totalNotices - activeNotices;
+    const pendingFaculty = await User.countDocuments({ role: 'faculty', isVerified: false });
+
+    res.json({
+      totalUsers,
+      totalNotices,
+      activeNotices,
+      expiredNotices,
+      pendingFaculty
+    });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server Error');
+  }
+});
+
+// Get all users
 router.get('/users', auth, isAdmin, async (req, res) => {
   try {
     const users = await User.find().select('-password').sort({ date: -1 });
@@ -24,8 +46,86 @@ router.get('/users', auth, isAdmin, async (req, res) => {
   }
 });
 
-// @route   DELETE /api/admin/users/:id
-// @desc    Delete a user (Admin only)
+// Get pending faculty
+router.get('/pending-faculty', auth, isAdmin, async (req, res) => {
+  try {
+    const pendingFaculty = await User.find({ role: 'faculty', isVerified: false })
+      .select('-password')
+      .sort({ date: -1 });
+    res.json(pendingFaculty);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server Error');
+  }
+});
+
+// Verify faculty
+router.put('/verify-faculty/:id', auth, isAdmin, async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    
+    if (!user) {
+      return res.status(404).json({ msg: 'User not found' });
+    }
+
+    if (user.role !== 'faculty') {
+      return res.status(400).json({ msg: 'User is not a faculty member' });
+    }
+
+    user.isVerified = true;
+    await user.save();
+
+    res.json({ msg: 'Faculty verified successfully', user });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server Error');
+  }
+});
+
+// Reject/Delete faculty application
+router.delete('/reject-faculty/:id', auth, isAdmin, async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    
+    if (!user) {
+      return res.status(404).json({ msg: 'User not found' });
+    }
+
+    await user.deleteOne();
+    res.json({ msg: 'Faculty application rejected' });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server Error');
+  }
+});
+
+// Update user role
+router.put('/users/:id/role', auth, isAdmin, async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    
+    if (!user) {
+      return res.status(404).json({ msg: 'User not found' });
+    }
+
+    if (user._id.toString() === req.user.id) {
+      return res.status(400).json({ msg: 'Cannot change your own role' });
+    }
+
+    user.role = req.body.role;
+    if (req.body.role === 'faculty') {
+      user.isVerified = false;
+    }
+    await user.save();
+
+    res.json({ msg: 'User role updated successfully' });
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Server Error');
+  }
+});
+
+// Delete user
 router.delete('/users/:id', auth, isAdmin, async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
@@ -33,8 +133,7 @@ router.delete('/users/:id', auth, isAdmin, async (req, res) => {
     if (!user) {
       return res.status(404).json({ msg: 'User not found' });
     }
-    
-    // Don't allow admin to delete themselves
+
     if (user._id.toString() === req.user.id) {
       return res.status(400).json({ msg: 'Cannot delete your own account' });
     }
@@ -47,58 +146,19 @@ router.delete('/users/:id', auth, isAdmin, async (req, res) => {
   }
 });
 
-// @route   PUT /api/admin/users/:id/role
-// @desc    Update user role (Admin only)
-router.put('/users/:id/role', auth, isAdmin, async (req, res) => {
+// Backup database (simplified - returns all data as JSON)
+router.get('/backup', auth, isAdmin, async (req, res) => {
   try {
-    const { role } = req.body;
+    const users = await User.find().select('-password');
+    const notices = await Notice.find().populate('postedBy', ['name', 'email']);
     
-    if (!['student', 'faculty', 'admin'].includes(role)) {
-      return res.status(400).json({ msg: 'Invalid role' });
-    }
-    
-    const user = await User.findById(req.params.id);
-    
-    if (!user) {
-      return res.status(404).json({ msg: 'User not found' });
-    }
-    
-    user.role = role;
-    await user.save();
-    
-    res.json(user);
-  } catch (err) {
-    console.error(err.message);
-    res.status(500).send('Server Error');
-  }
-});
+    const backup = {
+      timestamp: new Date(),
+      users,
+      notices
+    };
 
-// @route   GET /api/admin/stats
-// @desc    Get system statistics (Admin only)
-router.get('/stats', auth, isAdmin, async (req, res) => {
-  try {
-    const totalUsers = await User.countDocuments();
-    const totalNotices = await Notice.countDocuments();
-    const activeNotices = await Notice.countDocuments({ 
-      expiryDate: { $gt: new Date() } 
-    });
-    
-    const usersByRole = await User.aggregate([
-      { $group: { _id: '$role', count: { $sum: 1 } } }
-    ]);
-    
-    const noticesByCategory = await Notice.aggregate([
-      { $group: { _id: '$category', count: { $sum: 1 } } }
-    ]);
-    
-    res.json({
-      totalUsers,
-      totalNotices,
-      activeNotices,
-      expiredNotices: totalNotices - activeNotices,
-      usersByRole,
-      noticesByCategory
-    });
+    res.json(backup);
   } catch (err) {
     console.error(err.message);
     res.status(500).send('Server Error');

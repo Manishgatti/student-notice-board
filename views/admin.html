@@ -3,24 +3,395 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Dashboard - Student Notice Board</title>
-  <link rel="stylesheet" href="../public/css/style.css">
+  <title>Admin Panel - MRCET Notice Board</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary-color: #667eea;
+      --secondary-color: #764ba2;
+      --bg-color: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --card-bg: white;
+      --text-color: #333;
+      --text-secondary: #666;
+      --border-color: #ddd;
+      --success-color: #28a745;
+      --danger-color: #dc3545;
+      --warning-color: #ffc107;
+    }
+
+    body.dark-mode {
+      --primary-color: #e94560;
+      --secondary-color: #0f3460;
+      --bg-color: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      --card-bg: #0f3460;
+      --text-color: #fff;
+      --text-secondary: #aaa;
+      --border-color: #e94560;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg-color);
+      min-height: 100vh;
+      transition: all 0.3s;
+    }
+
+    .navbar {
+      background: var(--card-bg);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 15px 30px;
+    }
+
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .nav-container h1 {
+      color: var(--primary-color);
+      font-size: 24px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .theme-toggle,
+    .btn-back,
+    .btn-logout {
+      padding: 8px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.3s;
+      font-size: 14px;
+    }
+
+    .theme-toggle {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .btn-back {
+      background: #6c757d;
+      color: white;
+    }
+
+    .btn-logout {
+      background: var(--danger-color);
+      color: white;
+    }
+
+    .theme-toggle:hover,
+    .btn-back:hover,
+    .btn-logout:hover {
+      opacity: 0.8;
+    }
+
+    .admin-container {
+      max-width: 1400px;
+      margin: 30px auto;
+      padding: 0 30px;
+    }
+
+    .section {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 30px;
+      margin-bottom: 30px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .section h2 {
+      color: var(--text-color);
+      margin-bottom: 20px;
+      font-size: 22px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      padding: 25px;
+      border-radius: 10px;
+      text-align: center;
+      transition: transform 0.3s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .stat-card h3 {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .stat-card.pending {
+      background: linear-gradient(135deg, #dc3545, #c82333);
+    }
+
+    .pending-faculty-section {
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      padding: 20px;
+      margin-bottom: 30px;
+      border-radius: 5px;
+    }
+
+    body.dark-mode .pending-faculty-section {
+      background: #3d2a1a;
+    }
+
+    .pending-faculty-section h3 {
+      color: #856404;
+      margin-bottom: 15px;
+    }
+
+    body.dark-mode .pending-faculty-section h3 {
+      color: #ffc107;
+    }
+
+    .faculty-card {
+      background: white;
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    body.dark-mode .faculty-card {
+      background: #16213e;
+    }
+
+    .faculty-info {
+      flex: 1;
+    }
+
+    .faculty-info h4 {
+      color: var(--text-color);
+      margin-bottom: 5px;
+    }
+
+    .faculty-info p {
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .faculty-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-approve,
+    .btn-reject {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: opacity 0.3s;
+    }
+
+    .btn-approve {
+      background: var(--success-color);
+      color: white;
+    }
+
+    .btn-reject {
+      background: var(--danger-color);
+      color: white;
+    }
+
+    .btn-approve:hover,
+    .btn-reject:hover {
+      opacity: 0.8;
+    }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    .admin-table thead {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .admin-table th,
+    .admin-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .admin-table th {
+      font-weight: 600;
+    }
+
+    .admin-table tbody tr {
+      background: var(--card-bg);
+      transition: background 0.3s;
+    }
+
+    .admin-table tbody tr:hover {
+      background: rgba(102, 126, 234, 0.1);
+    }
+
+    body.dark-mode .admin-table tbody tr:hover {
+      background: rgba(233, 69, 96, 0.1);
+    }
+
+    .role-select {
+      padding: 6px 12px;
+      border: 2px solid var(--border-color);
+      border-radius: 5px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      cursor: pointer;
+    }
+
+    .btn-delete-small {
+      padding: 6px 12px;
+      background: var(--danger-color);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: opacity 0.3s;
+    }
+
+    .btn-delete-small:hover {
+      opacity: 0.8;
+    }
+
+    .filter-section {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .filter-section select {
+      padding: 10px 15px;
+      border: 2px solid var(--border-color);
+      border-radius: 5px;
+      background: var(--card-bg);
+      color: var(--text-color);
+    }
+
+    .backup-section {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .btn-backup {
+      padding: 12px 24px;
+      background: var(--success-color);
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.3s;
+    }
+
+    .btn-backup:hover {
+      opacity: 0.8;
+    }
+
+    .no-data {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .admin-table {
+        font-size: 12px;
+      }
+
+      .admin-table th,
+      .admin-table td {
+        padding: 8px;
+      }
+
+      .nav-container {
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .faculty-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+      }
+
+      .faculty-actions {
+        width: 100%;
+      }
+
+      .btn-approve,
+      .btn-reject {
+        flex: 1;
+      }
+    }
+  </style>
 </head>
 <body>
   <nav class="navbar">
     <div class="nav-container">
-      <h1>Admin Dashboard</h1>
+      <h1>Admin Dashboard - MRCET</h1>
       <div class="nav-right">
-        <button onclick="goToDashboard()" class="btn-back">Back to Dashboard</button>
-        <button onclick="logout()" class="btn-logout">Logout</button>
+        <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+        <button class="btn-back" onclick="goToDashboard()">Back to Dashboard</button>
+        <button class="btn-logout" onclick="logout()">Logout</button>
       </div>
     </div>
   </nav>
 
   <div class="admin-container">
     <!-- Statistics Section -->
-    <section class="stats-section">
-      <h2>System Statistics</h2>
+    <section class="section">
+      <h2>📊 System Statistics</h2>
       <div class="stats-grid">
         <div class="stat-card">
           <h3 id="totalUsers">0</h3>
@@ -38,16 +409,406 @@
           <h3 id="expiredNotices">0</h3>
           <p>Expired Notices</p>
         </div>
+        <div class="stat-card pending">
+          <h3 id="pendingFaculty">0</h3>
+          <p>⚠️ Pending Faculty Approvals</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pending Faculty Verification Section -->
+    <section class="section" id="pendingSection" style="display: none;">
+      <div class="pending-faculty-section">
+        <h3>⚠️ Pending Faculty Verifications</h3>
+        <p style="margin-bottom: 15px; color: var(--text-secondary);">
+          Review and approve faculty registration requests. Faculty cannot login until verified.
+        </p>
+        <div id="pendingFacultyContainer"></div>
       </div>
     </section>
 
     <!-- User Management Section -->
-    <section class="management-section">
-      <h2>User Management</h2>
-      <div id="usersTable"></div>
+    <section class="section">
+      <h2>👥 User Management</h2>
+      
+      <div class="filter-section">
+        <select id="roleFilter" onchange="filterUsers()">
+          <option value="all">All Roles</option>
+          <option value="student">Students Only</option>
+          <option value="faculty">Faculty Only</option>
+          <option value="admin">Admins Only</option>
+        </select>
+      </div>
+
+      <div id="usersTableContainer"></div>
+    </section>
+
+    <!-- Backup & Restore Section -->
+    <section class="section">
+      <h2>💾 Database Backup</h2>
+      <p style="color: var(--text-secondary); margin-bottom: 20px;">
+        Download a backup of all system data (users and notices) as JSON format. 
+        This can be used for data recovery or migration.
+      </p>
+      <div class="backup-section">
+        <button class="btn-backup" onclick="downloadBackup()">
+          📥 Download Database Backup
+        </button>
+      </div>
     </section>
   </div>
 
-  <script src="../public/js/admin.js"></script>
+  <script>
+    let allUsers = [];
+    let pendingFacultyList = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const token = localStorage.getItem('token');
+      
+      if (!token) {
+        window.location.href = 'http://localhost:5000/login.html';
+        return;
+      }
+
+      checkAdminRole();
+      loadTheme();
+      loadStats();
+      loadPendingFaculty();
+      loadUsers();
+    });
+
+    function loadTheme() {
+      const theme = localStorage.getItem('theme') || 'light';
+      if (theme === 'dark') {
+        document.body.classList.add('dark-mode');
+      }
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('dark-mode');
+      const theme = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+      localStorage.setItem('theme', theme);
+    }
+
+    function checkAdminRole() {
+      const token = localStorage.getItem('token');
+      
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        
+        if (payload.user.role !== 'admin') {
+          alert('Access denied. Admin only.');
+          window.location.href = 'http://localhost:5000/dashboard.html';
+        }
+      } catch (error) {
+        console.error('Token error:', error);
+        localStorage.removeItem('token');
+        window.location.href = 'http://localhost:5000/login.html';
+      }
+    }
+
+    async function loadStats() {
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch('http://localhost:5000/api/admin/stats', {
+          headers: { 'x-auth-token': token }
+        });
+        
+        if (!response.ok) throw new Error('Failed to load stats');
+        
+        const stats = await response.json();
+        
+        document.getElementById('totalUsers').textContent = stats.totalUsers || 0;
+        document.getElementById('totalNotices').textContent = stats.totalNotices || 0;
+        document.getElementById('activeNotices').textContent = stats.activeNotices || 0;
+        document.getElementById('expiredNotices').textContent = stats.expiredNotices || 0;
+        document.getElementById('pendingFaculty').textContent = stats.pendingFaculty || 0;
+        
+        // Show pending section if there are pending faculty
+        if (stats.pendingFaculty > 0) {
+          document.getElementById('pendingSection').style.display = 'block';
+        }
+      } catch (error) {
+        console.error('Error loading stats:', error);
+      }
+    }
+
+    async function loadPendingFaculty() {
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch('http://localhost:5000/api/admin/pending-faculty', {
+          headers: { 'x-auth-token': token }
+        });
+        
+        if (!response.ok) throw new Error('Failed to load pending faculty');
+        
+        pendingFacultyList = await response.json();
+        displayPendingFaculty();
+      } catch (error) {
+        console.error('Error loading pending faculty:', error);
+      }
+    }
+
+    function displayPendingFaculty() {
+      const container = document.getElementById('pendingFacultyContainer');
+      
+      if (pendingFacultyList.length === 0) {
+        container.innerHTML = '<div class="no-data">No pending faculty verifications</div>';
+        return;
+      }
+      
+      container.innerHTML = pendingFacultyList.map(faculty => `
+        <div class="faculty-card">
+          <div class="faculty-info">
+            <h4>${faculty.name}</h4>
+            <p>📧 ${faculty.email}</p>
+            <p>📅 Registered: ${new Date(faculty.date).toLocaleDateString()}</p>
+          </div>
+          <div class="faculty-actions">
+            <button class="btn-approve" onclick="approveFaculty('${faculty._id}')">
+              ✅ Approve
+            </button>
+            <button class="btn-reject" onclick="rejectFaculty('${faculty._id}')">
+              ❌ Reject
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function approveFaculty(userId) {
+      if (!confirm('Are you sure you want to approve this faculty member? They will be able to login and post notices.')) {
+        return;
+      }
+      
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch(`http://localhost:5000/api/admin/verify-faculty/${userId}`, {
+          method: 'PUT',
+          headers: { 'x-auth-token': token }
+        });
+        
+        if (response.ok) {
+          alert('✅ Faculty approved successfully! They can now login.');
+          loadStats();
+          loadPendingFaculty();
+          loadUsers();
+        } else {
+          const data = await response.json();
+          alert(data.msg || 'Failed to approve faculty');
+        }
+      } catch (error) {
+        alert('Error connecting to server');
+      }
+    }
+
+    async function rejectFaculty(userId) {
+      if (!confirm('Are you sure you want to reject this faculty application? Their account will be deleted permanently.')) {
+        return;
+      }
+      
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch(`http://localhost:5000/api/admin/reject-faculty/${userId}`, {
+          method: 'DELETE',
+          headers: { 'x-auth-token': token }
+        });
+        
+        if (response.ok) {
+          alert('❌ Faculty application rejected and account deleted.');
+          loadStats();
+          loadPendingFaculty();
+          loadUsers();
+        } else {
+          const data = await response.json();
+          alert(data.msg || 'Failed to reject faculty');
+        }
+      } catch (error) {
+        alert('Error connecting to server');
+      }
+    }
+
+    async function loadUsers() {
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch('http://localhost:5000/api/admin/users', {
+          headers: { 'x-auth-token': token }
+        });
+        
+        if (!response.ok) throw new Error('Failed to load users');
+        
+        allUsers = await response.json();
+        displayUsers(allUsers);
+      } catch (error) {
+        console.error('Error loading users:', error);
+      }
+    }
+
+    function displayUsers(users) {
+      const container = document.getElementById('usersTableContainer');
+      
+      if (users.length === 0) {
+        container.innerHTML = '<div class="no-data">No users found</div>';
+        return;
+      }
+      
+      const html = `
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Joined Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${users.map(user => `
+              <tr>
+                <td>${user.name}</td>
+                <td>${user.email}</td>
+                <td>
+                  <select class="role-select" onchange="changeRole('${user._id}', this.value)">
+                    <option value="student" ${user.role === 'student' ? 'selected' : ''}>Student</option>
+                    <option value="faculty" ${user.role === 'faculty' ? 'selected' : ''}>Faculty</option>
+                    <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option>
+                  </select>
+                </td>
+                <td>
+                  ${user.role === 'faculty' && !user.isVerified 
+                    ? '<span style="color: #dc3545; font-weight: bold;">⚠️ Pending</span>' 
+                    : '<span style="color: #28a745; font-weight: bold;">✅ Active</span>'}
+                </td>
+                <td>${new Date(user.date).toLocaleDateString()}</td>
+                <td>
+                  <button class="btn-delete-small" onclick="deleteUser('${user._id}')">Delete</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+      
+      container.innerHTML = html;
+    }
+
+    function filterUsers() {
+      const filter = document.getElementById('roleFilter').value;
+      
+      if (filter === 'all') {
+        displayUsers(allUsers);
+      } else {
+        const filtered = allUsers.filter(u => u.role === filter);
+        displayUsers(filtered);
+      }
+    }
+
+    async function changeRole(userId, newRole) {
+      if (!confirm(`Are you sure you want to change this user's role to ${newRole}?`)) {
+        loadUsers();
+        return;
+      }
+      
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch(`http://localhost:5000/api/admin/users/${userId}/role`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-auth-token': token
+          },
+          body: JSON.stringify({ role: newRole })
+        });
+        
+        if (response.ok) {
+          alert('User role updated successfully!');
+          loadStats();
+          loadUsers();
+        } else {
+          const data = await response.json();
+          alert(data.msg || 'Failed to update role');
+          loadUsers();
+        }
+      } catch (error) {
+        alert('Error connecting to server');
+        loadUsers();
+      }
+    }
+
+    async function deleteUser(userId) {
+      if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+        return;
+      }
+      
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch(`http://localhost:5000/api/admin/users/${userId}`, {
+          method: 'DELETE',
+          headers: { 'x-auth-token': token }
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          alert('User deleted successfully!');
+          loadStats();
+          loadUsers();
+        } else {
+          alert(data.msg || 'Failed to delete user');
+        }
+      } catch (error) {
+        alert('Error connecting to server');
+      }
+    }
+
+    async function downloadBackup() {
+      const token = localStorage.getItem('token');
+      
+      try {
+        const response = await fetch('http://localhost:5000/api/admin/backup', {
+          headers: { 'x-auth-token': token }
+        });
+        
+        if (!response.ok) throw new Error('Failed to create backup');
+        
+        const backup = await response.json();
+        
+        // Create download
+        const dataStr = JSON.stringify(backup, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `mrcet_backup_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        alert('✅ Backup downloaded successfully!');
+      } catch (error) {
+        alert('Error creating backup');
+        console.error(error);
+      }
+    }
+
+    function goToDashboard() {
+      window.location.href = 'http://localhost:5000/dashboard.html';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      window.location.href = 'http://localhost:5000/login.html';
+    }
+  </script>
 </body>
 </html>
